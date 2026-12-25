@@ -2,7 +2,8 @@ name: e2e
 
 on:
   push:
-    branches: [main]
+    # every branch, a change is verified before it lands on main
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
   schedule:
