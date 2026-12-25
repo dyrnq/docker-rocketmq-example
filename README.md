@@ -103,9 +103,15 @@ against it.
 
 The workflow runs on every push, on every pull request, on demand
 (`workflow_dispatch`) and every night (`schedule`), so a change is verified
-before it lands on `main`. The logs of the cluster are uploaded as an artifact
-of the run, the kubernetes manifest of `k8s/` is validated with kubeconform in
-a second job.
+before it lands on `main`. It has three jobs:
+
+| job | what it does |
+| --- | --- |
+| `e2e (docker compose)` | starts the cluster of `compose/` and runs the test suite against it |
+| `e2e (kubernetes)` | installs k3s, deploys `k8s/rocketmq-example.yml` and runs the same test suite against the cluster of the pods |
+| `kubernetes manifest` | validates `k8s/rocketmq-example.yml` with kubeconform |
+
+The logs of the cluster are uploaded as an artifact of every run.
 
 ### the compose overlay
 
@@ -169,6 +175,42 @@ mvn -f e2e/pom.xml verify \
   -Drocketmq.namesrv.addr=localhost:9876 \
   -Drocketmq.dashboard.url=http://localhost:28080
 ```
+
+The names of the brokers are a property of the suite, the compose example
+names them `mqbroker1..3` while the kubernetes example names them after their
+pods:
+
+```bash
+mvn -f e2e/pom.xml verify \
+  -Drocketmq.namesrv.addr=10.42.0.5:9876 \
+  -Drocketmq.broker.names=rocketmq-broker-0,rocketmq-broker-1,rocketmq-broker-2
+```
+
+### the kubernetes example
+
+The manifest of `k8s/rocketmq-example.yml` can be deployed into any
+namespace, the brokers reach the name servers with their short names:
+
+```bash
+kubectl create namespace rocketmq
+kubectl -n rocketmq apply -f k8s/rocketmq-example.yml
+kubectl -n rocketmq rollout status statefulset/rocketmq-namesrv
+kubectl -n rocketmq rollout status statefulset/rocketmq-broker
+```
+
+The pods are reachable from the host, so the test suite can be run against
+them:
+
+```bash
+mvn -f e2e/pom.xml verify \
+  -Drocketmq.namesrv.addr=$(kubectl -n rocketmq get pod rocketmq-namesrv-0 -o jsonpath='{.status.podIP}'):9876 \
+  -Drocketmq.namesrv.addr2=$(kubectl -n rocketmq get pod rocketmq-namesrv-1 -o jsonpath='{.status.podIP}'):9876 \
+  -Drocketmq.namesrv.addr3=$(kubectl -n rocketmq get pod rocketmq-namesrv-2 -o jsonpath='{.status.podIP}'):9876 \
+  -Drocketmq.broker.names=rocketmq-broker-0,rocketmq-broker-1,rocketmq-broker-2
+```
+
+The dashboard is not part of the kubernetes example, the `DashboardTest` is
+skipped when there is no dashboard to talk to.
 
 ## ref
 
