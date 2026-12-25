@@ -1,5 +1,7 @@
 # docker-rocketmq-example
 
+[![e2e](https://github.com/dyrnq/docker-rocketmq-example/actions/workflows/e2e.yml/badge.svg)](https://github.com/dyrnq/docker-rocketmq-example/actions/workflows/e2e.yml)
+
 ## Quickstart
 
 ### docker
@@ -99,10 +101,11 @@ against it.
 | `ConsumerOffsetTest` | a consumer continues at the offset it has stored |
 | `DashboardTest` | the dashboard shows the brokers and the topics |
 
-The workflow runs on every push to `main`, on every pull request, on demand
-(`workflow_dispatch`) and every night (`schedule`). The logs of the cluster are
-uploaded as an artifact of the run, the kubernetes manifest of `k8s/` is
-validated with kubeconform in a second job.
+The workflow runs on every push, on every pull request, on demand
+(`workflow_dispatch`) and every night (`schedule`), so a change is verified
+before it lands on `main`. The logs of the cluster are uploaded as an artifact
+of the run, the kubernetes manifest of `k8s/` is validated with kubeconform in
+a second job.
 
 ### the compose overlay
 
@@ -144,6 +147,28 @@ The scripts and the tests can be tuned with the environment:
 | `E2E_SUBNET` | `172.222.0.0/16` | the subnet of the compose network |
 | `E2E_BROKER_COUNT` | `3` | the number of brokers the cluster waits for |
 | `E2E_READY_TIMEOUT` | `300` | the seconds the cluster may take to start |
+
+The ports and the subnet have to be moved when the host already uses them,
+docker refuses overlapping pools and a published port can only be used once:
+
+```bash
+E2E_NAMESRV1_PORT=19876 E2E_NAMESRV2_PORT=19877 E2E_NAMESRV3_PORT=19878 \
+E2E_SUBNET=172.223.0.0/16 ./scripts/e2e-up.sh
+
+mvn -f e2e/pom.xml verify \
+  -Drocketmq.namesrv.addr=localhost:19876 \
+  -Drocketmq.namesrv.addr2=localhost:19877 \
+  -Drocketmq.namesrv.addr3=localhost:19878
+```
+
+The tests do not need the cluster of this repository, they run against any
+cluster that is reachable from the host:
+
+```bash
+mvn -f e2e/pom.xml verify \
+  -Drocketmq.namesrv.addr=localhost:9876 \
+  -Drocketmq.dashboard.url=http://localhost:28080
+```
 
 ## ref
 
