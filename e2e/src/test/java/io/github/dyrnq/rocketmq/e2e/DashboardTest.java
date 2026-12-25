@@ -64,8 +64,7 @@ class DashboardTest {
 
             JsonNode brokers = get("/cluster/list.query").path("data").path("brokerServer");
             assertEquals(BROKER_COUNT, brokers.size(), "the dashboard should show " + BROKER_COUNT + " brokers");
-            for (int i = 1; i <= BROKER_COUNT; i++) {
-                String broker = "mqbroker" + i;
+            for (String broker : E2eSupport.BROKER_NAMES) {
                 assertTrue(brokers.has(broker), "the dashboard should show " + broker + ", got " + brokers.fieldNames());
             }
 

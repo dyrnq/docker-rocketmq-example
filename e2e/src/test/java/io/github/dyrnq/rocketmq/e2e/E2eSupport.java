@@ -26,6 +26,7 @@ import org.apache.rocketmq.tools.admin.DefaultMQAdminExt;
  *   -Drocketmq.dashboard.url=http://localhost:28080
  *   -Drocketmq.cluster.name=DefaultCluster
  *   -Drocketmq.broker.count=3
+ *   -Drocketmq.broker.names=mqbroker1,mqbroker2,mqbroker3
  * </pre>
  */
 public final class E2eSupport {
@@ -42,6 +43,11 @@ public final class E2eSupport {
     public static final String CLUSTER_NAME = property("rocketmq.cluster.name", "DefaultCluster");
     /** Number of brokers started by the compose example. */
     public static final int BROKER_COUNT = Integer.parseInt(property("rocketmq.broker.count", "3"));
+    /**
+     * The names of the brokers. The compose example names them mqbroker1..3,
+     * the kubernetes example names them after their pods.
+     */
+    public static final List<String> BROKER_NAMES = brokerNames();
     /** Queue number configured in compose/broker.sed (defaultTopicQueueNums). */
     public static final int QUEUE_NUMS = Integer.parseInt(property("rocketmq.queue.nums", "4"));
     /** The default topic of every broker, its route holds all brokers of the cluster. */
@@ -63,6 +69,18 @@ public final class E2eSupport {
     /** Topic and group names have to be unique, otherwise the tests share state. */
     public static String uniqueName(String prefix) {
         return prefix + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    }
+
+    /** Reads the comma separated list of the broker names. */
+    private static List<String> brokerNames() {
+        List<String> names = new ArrayList<>();
+        for (String name : property("rocketmq.broker.names", "mqbroker1,mqbroker2,mqbroker3").split(",")) {
+            String trimmed = name.trim();
+            if (!trimmed.isEmpty()) {
+                names.add(trimmed);
+            }
+        }
+        return names;
     }
 
     /**

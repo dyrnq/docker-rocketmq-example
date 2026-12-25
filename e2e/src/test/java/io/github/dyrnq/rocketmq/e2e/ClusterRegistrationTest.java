@@ -56,18 +56,17 @@ class ClusterRegistrationTest {
     }
 
     @Test
-    @DisplayName("the brokers are named after the compose services and act as masters")
+    @DisplayName("the brokers are registered as masters of the configured cluster")
     void brokersAreMastersOfTheConfiguredCluster() {
         DefaultMQAdminExt admin = E2eSupport.newAdmin();
         try {
             ClusterInfo clusterInfo = admin.examineBrokerClusterInfo();
             Map<String, BrokerData> brokers = clusterInfo.getBrokerAddrTable();
 
-            for (int i = 1; i <= BROKER_COUNT; i++) {
-                String expected = "mqbroker" + i;
+            for (String expected : E2eSupport.BROKER_NAMES) {
                 BrokerData broker = brokers.get(expected);
                 assertTrue(broker != null, "broker " + expected + " should be registered, got " + brokers.keySet());
-                // brokerId=0 means master, the compose example does not run any slave
+                // brokerId=0 means master, the example does not run any slave
                 assertTrue(broker.getBrokerAddrs().containsKey(0L),
                         "broker " + expected + " should be registered as master, got " + broker.getBrokerAddrs());
             }

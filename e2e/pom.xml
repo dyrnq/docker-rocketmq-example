@@ -30,6 +30,8 @@
     <rocketmq.dashboard.url>http://localhost:28080</rocketmq.dashboard.url>
     <rocketmq.cluster.name>DefaultCluster</rocketmq.cluster.name>
     <rocketmq.broker.count>3</rocketmq.broker.count>
+    <!-- the compose example names its brokers mqbroker1..3, the kubernetes example after its pods -->
+    <rocketmq.broker.names>mqbroker1,mqbroker2,mqbroker3</rocketmq.broker.names>
   </properties>
 
   <dependencies>
@@ -79,6 +81,7 @@
             <rocketmq.dashboard.url>${rocketmq.dashboard.url}</rocketmq.dashboard.url>
             <rocketmq.cluster.name>${rocketmq.cluster.name}</rocketmq.cluster.name>
             <rocketmq.broker.count>${rocketmq.broker.count}</rocketmq.broker.count>
+            <rocketmq.broker.names>${rocketmq.broker.names}</rocketmq.broker.names>
           </systemPropertyVariables>
           <!-- the cluster needs a moment to settle, keep the default timeout generous -->
           <forkedProcessExitTimeoutInSeconds>30</forkedProcessExitTimeoutInSeconds>

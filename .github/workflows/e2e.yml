@@ -73,3 +73,75 @@ jobs:
         run: |
           docker run --rm -v "$PWD/k8s:/manifests:ro" \
             ghcr.io/yannh/kubeconform:v0.6.7 -summary /manifests/rocketmq-example.yml
+
+  e2e-kubernetes:
+    name: e2e (kubernetes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NAMESPACE: rocketmq
+      K3S_VERSION: v1.30.5+k3s1
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: set up java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: e2e/pom.xml
+
+      - name: install k3s
+        run: |
+          curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" \
+            INSTALL_K3S_EXEC="server --write-kubeconfig-mode 644 --disable traefik --disable servicelb --disable metrics-server" sh -
+          echo "KUBECONFIG=/etc/rancher/k3s/k3s.yaml" >> "$GITHUB_ENV"
+
+      - name: deploy the example
+        run: |
+          k3s kubectl create namespace "$NAMESPACE"
+          k3s kubectl -n "$NAMESPACE" apply -f k8s/rocketmq-example.yml
+          k3s kubectl -n "$NAMESPACE" rollout status statefulset/rocketmq-namesrv --timeout=300s
+          k3s kubectl -n "$NAMESPACE" rollout status statefulset/rocketmq-broker --timeout=300s
+          k3s kubectl -n "$NAMESPACE" get pods -o wide
+
+      - name: wait for the brokers
+        run: |
+          for i in $(seq 1 60); do
+            brokers=$(k3s kubectl -n "$NAMESPACE" exec rocketmq-broker-0 -- \
+              sh -c './mqadmin clusterList -n rocketmq-namesrv-0.rocketmq-namesrv:9876' 2>/dev/null | grep -c DefaultCluster || true)
+            echo "registered brokers: ${brokers}"
+            if [ "${brokers}" -eq 3 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "the brokers did not register" >&2
+          k3s kubectl -n "$NAMESPACE" exec rocketmq-broker-0 -- \
+            sh -c './mqadmin clusterList -n rocketmq-namesrv-0.rocketmq-namesrv:9876' || true
+          exit 1
+
+      - name: run the e2e tests
+        run: |
+          # the pods are reachable from the runner, they are not published
+          mvn -B -f e2e/pom.xml verify \
+            -Drocketmq.namesrv.addr=$(k3s kubectl -n "$NAMESPACE" get pod rocketmq-namesrv-0 -o jsonpath='{.status.podIP}'):9876 \
+            -Drocketmq.namesrv.addr2=$(k3s kubectl -n "$NAMESPACE" get pod rocketmq-namesrv-1 -o jsonpath='{.status.podIP}'):9876 \
+            -Drocketmq.namesrv.addr3=$(k3s kubectl -n "$NAMESPACE" get pod rocketmq-namesrv-2 -o jsonpath='{.status.podIP}'):9876 \
+            -Drocketmq.broker.names=rocketmq-broker-0,rocketmq-broker-1,rocketmq-broker-2
+
+      - name: collect the logs
+        if: always()
+        run: |
+          mkdir -p "${RUNNER_TEMP}/e2e-logs"
+          k3s kubectl -n "$NAMESPACE" logs -l app=rocketmq-namesrv --tail=2000 > "${RUNNER_TEMP}/e2e-logs/namesrv.log" 2>&1 || true
+          k3s kubectl -n "$NAMESPACE" logs -l app=rocketmq-broker --tail=2000 > "${RUNNER_TEMP}/e2e-logs/broker.log" 2>&1 || true
+          k3s kubectl -n "$NAMESPACE" describe pods > "${RUNNER_TEMP}/e2e-logs/pods.txt" 2>&1 || true
+
+      - name: upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs-kubernetes
+          path: ${{ runner.temp }}/e2e-logs
+          retention-days: 7

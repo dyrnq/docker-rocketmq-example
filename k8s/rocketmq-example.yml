@@ -200,7 +200,7 @@ spec:
             if [ ! -d /etc/rocketmq/ ]; then
               mkdir -p /etc/rocketmq/
             fi            
-            sed -e "s@_BROKERNAME@$HOSTNAME@g" -e "s@_NAMESRVADDR@rocketmq-namesrv-0.rocketmq-namesrv.default.svc.cluster.local:9876;rocketmq-namesrv-1.rocketmq-namesrv.default.svc.cluster.local:9876;rocketmq-namesrv-2.rocketmq-namesrv.default.svc.cluster.local:9876@" /home/rocketmq/broker.sed > /etc/rocketmq/broker.conf
+            sed -e "s@_BROKERNAME@$HOSTNAME@g" -e "s@_NAMESRVADDR@rocketmq-namesrv-0.rocketmq-namesrv:9876;rocketmq-namesrv-1.rocketmq-namesrv:9876;rocketmq-namesrv-2.rocketmq-namesrv:9876@" /home/rocketmq/broker.sed > /etc/rocketmq/broker.conf
             #cat /etc/rocketmq/broker.conf
             exec mqbroker -c /etc/rocketmq/broker.conf
           volumeMounts:
