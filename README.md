@@ -133,6 +133,13 @@ the jvm does not know anymore on jdk 18 and later, so the example sets
 script puts the options of `JAVA_OPT` in front of its own, so the unknown
 flag is ignored. It is harmless on jdk 8.
 
+`JAVA_TOOL_OPTIONS` would do as well, but the jvm prints a line about it
+before its version and the release script of the broker reads the version
+from the first line of `java -version` to pick the gc options — the broker
+of a jdk 8 image would get the gc options of jdk 9 and refuse to start.
+`JAVA_TOOL_OPTIONS` is the variable for the clients, the `mqadmin` of the
+image does not read `JAVA_OPT`.
+
 The api of the client changed between the 4.x and the 5.x releases: a few
 classes moved from `rocketmq-common` to `rocketmq-remoting` and the admin
 client got another signature of `createTopic`. The suite runs against the
