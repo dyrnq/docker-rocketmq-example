@@ -65,19 +65,6 @@ jobs:
         if: always()
         run: ./scripts/e2e-down.sh
 
-  manifest:
-    name: kubernetes manifest
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: checkout
-        uses: actions/checkout@v5
-
-      - name: validate the manifest
-        run: |
-          docker run --rm -v "$PWD/k8s:/manifests:ro" \
-            ghcr.io/yannh/kubeconform:v0.6.7 -summary /manifests/rocketmq-example.yml
-
   e2e-kubernetes:
     name: e2e (kubernetes)
     runs-on: ubuntu-latest

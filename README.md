@@ -103,13 +103,12 @@ against it.
 
 The workflow runs on every push, on every pull request, on demand
 (`workflow_dispatch`) and every night (`schedule`), so a change is verified
-before it lands on `main`. It has three jobs:
+before it lands on `main`. It has two jobs:
 
 | job | what it does |
 | --- | --- |
 | `e2e (docker compose)` | starts the cluster of `compose/` and runs the test suite against it |
 | `e2e (kubernetes)` | installs k3s, deploys `k8s/rocketmq-example.yml` and runs the same test suite against the cluster of the pods |
-| `kubernetes manifest` | validates `k8s/rocketmq-example.yml` with kubeconform |
 
 The logs of the cluster are uploaded as an artifact of every run.
 
