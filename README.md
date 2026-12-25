@@ -103,7 +103,8 @@ against it.
 
 The workflow runs on every push, on every pull request, on demand
 (`workflow_dispatch`) and every night (`schedule`), so a change is verified
-before it lands on `main`. It has two jobs:
+before it lands on `main`. It has two jobs, each of them runs the suite
+against three images:
 
 | job | what it does |
 | --- | --- |
@@ -111,6 +112,34 @@ before it lands on `main`. It has two jobs:
 | `e2e (kubernetes)` | installs k3s, deploys `k8s/rocketmq-example.yml` and runs the same test suite against the cluster of the pods |
 
 The logs of the cluster are uploaded as an artifact of every run.
+
+### the images
+
+The image of a release carries the jdk, every release has a jdk 8 and a
+jdk 21 image. Every image is tested with the client of its release:
+
+| image | jdk | client |
+| --- | --- | --- |
+| `dyrnq/rocketmq:4.9.4` | 8 | 4.9.4 |
+| `dyrnq/rocketmq:4.9.4-jdk21` | 21 | 4.9.4 |
+| `dyrnq/rocketmq:5.5.1-jdk25` | 25 | 5.5.1 |
+
+The jdk 25 image exists for the latest release only, that entry is therefore
+the current release and not the one of the example.
+
+The releases before 5.3.2 pass `-XX:-UseBiasedLocking` to the broker, a flag
+the jvm does not know anymore on jdk 18 and later, so the example sets
+`-XX:+IgnoreUnrecognizedVMOptions` in `JAVA_TOOL_OPTIONS` of the broker. It
+is harmless on jdk 8.
+
+The image is picked with the `ROCKETMQ_IMAGE` variable, the client of the
+test suite with `-Drocketmq.version`:
+
+```bash
+ROCKETMQ_IMAGE=dyrnq/rocketmq:4.9.4-jdk21 ./scripts/e2e-up.sh
+
+mvn -f e2e/pom.xml verify -Drocketmq.version=4.9.4
+```
 
 ### the compose overlay
 
@@ -146,6 +175,7 @@ The scripts and the tests can be tuned with the environment:
 
 | variable | default | meaning |
 | --- | --- | --- |
+| `ROCKETMQ_IMAGE` | `dyrnq/rocketmq:4.9.4` | the image the cluster runs |
 | `E2E_NAMESRV1_PORT` | `9876` | the host port of the first name server |
 | `E2E_NAMESRV2_PORT` | `9877` | the host port of the second name server |
 | `E2E_NAMESRV3_PORT` | `9878` | the host port of the third name server |

@@ -2,7 +2,7 @@
 
 services:
   mqnamesrv1:
-    image: dyrnq/rocketmq:4.9.4
+    image: ${ROCKETMQ_IMAGE:-dyrnq/rocketmq:4.9.4}
     container_name: mqnamesrv1
     # ports:
     #   - 9876:9876
@@ -18,7 +18,7 @@ services:
           aliases:
             - mqnamesrv1
   mqnamesrv2:
-    image: dyrnq/rocketmq:4.9.4
+    image: ${ROCKETMQ_IMAGE:-dyrnq/rocketmq:4.9.4}
     container_name: mqnamesrv2
     # ports:
     #   - 9876:9876
@@ -34,7 +34,7 @@ services:
           aliases:
             - mqnamesrv2
   mqnamesrv3:
-    image: dyrnq/rocketmq:4.9.4
+    image: ${ROCKETMQ_IMAGE:-dyrnq/rocketmq:4.9.4}
     container_name: mqnamesrv3
     # ports:
     #   - 9876:9876
@@ -50,7 +50,7 @@ services:
           aliases:
             - mqnamesrv3
   mqbroker1:
-    image: dyrnq/rocketmq:4.9.4
+    image: ${ROCKETMQ_IMAGE:-dyrnq/rocketmq:4.9.4}
     container_name: mqbroker1
     # ports:
     #   - 10909:10909
@@ -62,6 +62,9 @@ services:
     environment:
         TZ: "Asia/Shanghai"
         JAVA_OPT_EXT: "-Duser.home=/home/rocketmq -Xms512m -Xmx512m -Xmn128m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=128m"
+        # the releases before 5.3.2 pass -XX:-UseBiasedLocking to the broker,
+        # the jvm refuses to start on jdk 18 and later without this option
+        JAVA_TOOL_OPTIONS: "-XX:+IgnoreUnrecognizedVMOptions"
     command: ["mqbroker","-c","/etc/rocketmq/broker.conf"]
     depends_on:
       - mqnamesrv1
@@ -72,7 +75,7 @@ services:
         aliases:
           - mqbroker1
   mqbroker2:
-    image: dyrnq/rocketmq:4.9.4
+    image: ${ROCKETMQ_IMAGE:-dyrnq/rocketmq:4.9.4}
     container_name: mqbroker2
     # ports:
     #   - 10909:10909
@@ -84,6 +87,9 @@ services:
     environment:
         TZ: "Asia/Shanghai"
         JAVA_OPT_EXT: "-Duser.home=/home/rocketmq -Xms512m -Xmx512m -Xmn128m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=128m"
+        # the releases before 5.3.2 pass -XX:-UseBiasedLocking to the broker,
+        # the jvm refuses to start on jdk 18 and later without this option
+        JAVA_TOOL_OPTIONS: "-XX:+IgnoreUnrecognizedVMOptions"
     command: ["mqbroker","-c","/etc/rocketmq/broker.conf"]
     depends_on:
       - mqnamesrv1
@@ -94,7 +100,7 @@ services:
         aliases:
           - mqbroker2
   mqbroker3:
-    image: dyrnq/rocketmq:4.9.4
+    image: ${ROCKETMQ_IMAGE:-dyrnq/rocketmq:4.9.4}
     container_name: mqbroker3
     # ports:
     #   - 10909:10909
@@ -106,6 +112,9 @@ services:
     environment:
         TZ: "Asia/Shanghai"
         JAVA_OPT_EXT: "-Duser.home=/home/rocketmq -Xms512m -Xmx512m -Xmn128m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=128m"
+        # the releases before 5.3.2 pass -XX:-UseBiasedLocking to the broker,
+        # the jvm refuses to start on jdk 18 and later without this option
+        JAVA_TOOL_OPTIONS: "-XX:+IgnoreUnrecognizedVMOptions"
     command: ["mqbroker","-c","/etc/rocketmq/broker.conf"]
     depends_on:
       - mqnamesrv1

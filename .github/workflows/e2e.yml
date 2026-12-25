@@ -19,9 +19,23 @@ concurrency:
 
 jobs:
   e2e:
-    name: e2e (docker compose)
+    name: e2e (docker compose, ${{ matrix.image }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # every image is paired with the client of its release, the jdk of the
+        # image is the only thing that changes
+        include:
+          - image: 4.9.4
+            client: 4.9.4
+          - image: 4.9.4-jdk21
+            client: 4.9.4
+          - image: 5.5.1-jdk25
+            client: 5.5.1
+    env:
+      ROCKETMQ_IMAGE: dyrnq/rocketmq:${{ matrix.image }}
     steps:
       - name: checkout
         uses: actions/checkout@v5
@@ -43,7 +57,7 @@ jobs:
         run: ./scripts/e2e-up.sh
 
       - name: run the e2e tests
-        run: mvn -B -f e2e/pom.xml verify
+        run: mvn -B -f e2e/pom.xml verify -Drocketmq.version=${{ matrix.client }}
 
       - name: test report
         if: always()
@@ -57,7 +71,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-logs
+          name: e2e-logs-${{ matrix.image }}
           path: ${{ runner.temp }}/e2e-logs
           retention-days: 7
 
@@ -66,12 +80,23 @@ jobs:
         run: ./scripts/e2e-down.sh
 
   e2e-kubernetes:
-    name: e2e (kubernetes)
+    name: e2e (kubernetes, ${{ matrix.image }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: 4.9.4
+            client: 4.9.4
+          - image: 4.9.4-jdk21
+            client: 4.9.4
+          - image: 5.5.1-jdk25
+            client: 5.5.1
     env:
       NAMESPACE: rocketmq
       K3S_VERSION: v1.30.5+k3s1
+      ROCKETMQ_IMAGE: dyrnq/rocketmq:${{ matrix.image }}
     steps:
       - name: checkout
         uses: actions/checkout@v5
@@ -92,6 +117,9 @@ jobs:
 
       - name: deploy the example
         run: |
+          # the manifest names the image of the default jdk, the matrix picks one
+          sed -i -E "s#(image: )dyrnq/rocketmq:[^[:space:]]+#\1${ROCKETMQ_IMAGE}#g" k8s/rocketmq-example.yml
+          grep -n "image:" k8s/rocketmq-example.yml
           k3s kubectl create namespace "$NAMESPACE"
           k3s kubectl -n "$NAMESPACE" apply -f k8s/rocketmq-example.yml
           k3s kubectl -n "$NAMESPACE" rollout status statefulset/rocketmq-namesrv --timeout=300s
@@ -116,6 +144,7 @@ jobs:
         run: |
           # the pods are reachable from the runner, they are not published
           mvn -B -f e2e/pom.xml verify \
+            -Drocketmq.version=${{ matrix.client }} \
             -Drocketmq.namesrv.addr=$(k3s kubectl -n "$NAMESPACE" get pod rocketmq-namesrv-0 -o jsonpath='{.status.podIP}'):9876 \
             -Drocketmq.namesrv.addr2=$(k3s kubectl -n "$NAMESPACE" get pod rocketmq-namesrv-1 -o jsonpath='{.status.podIP}'):9876 \
             -Drocketmq.namesrv.addr3=$(k3s kubectl -n "$NAMESPACE" get pod rocketmq-namesrv-2 -o jsonpath='{.status.podIP}'):9876 \
@@ -138,6 +167,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-logs-kubernetes
+          name: e2e-logs-kubernetes-${{ matrix.image }}
           path: ${{ runner.temp }}/e2e-logs
           retention-days: 7
