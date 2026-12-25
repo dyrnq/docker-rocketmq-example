@@ -12,8 +12,8 @@ import java.util.Collections;
 import java.util.List;
 
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
-import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
-import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
+import org.apache.rocketmq.client.consumer.listener.ConsumeOrderlyStatus;
+import org.apache.rocketmq.client.consumer.listener.MessageListenerOrderly;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.message.Message;
 import org.apache.rocketmq.common.message.MessageExt;
@@ -54,9 +54,11 @@ class ConsumerOffsetTest {
             List<String> secondRun = new ArrayList<>();
             consume(group, topic, target, producer, secondRun, "second-", SECOND_BATCH);
 
-            assertEquals(SECOND_BATCH, secondRun.size(), "the second consumer should only get the new messages");
+            assertEquals(SECOND_BATCH, secondRun.size(),
+                    "the second consumer should only get the new messages, got " + secondRun);
             for (int i = 0; i < SECOND_BATCH; i++) {
-                assertEquals("second-" + i, secondRun.get(i), "the new messages have to arrive in order");
+                assertEquals("second-" + i, secondRun.get(i),
+                        "the new messages have to arrive in order, got " + secondRun);
             }
             assertFalse(secondRun.contains("first-0"), "an already consumed message must not be delivered again");
         } finally {
@@ -72,11 +74,14 @@ class ConsumerOffsetTest {
             List<String> received, String prefix, int count) throws Exception {
         DefaultMQPushConsumer consumer = E2eSupport.newConsumer(group);
         consumer.subscribe(topic, "*");
-        consumer.registerMessageListener((MessageListenerConcurrently) (messages, context) -> {
+        // the orderly listener hands the messages of a queue over one by one, so
+        // they keep their order. The concurrent one processes the batches in a
+        // thread pool, which does not promise any order between them.
+        consumer.registerMessageListener((MessageListenerOrderly) (messages, context) -> {
             for (MessageExt message : messages) {
                 received.add(new String(message.getBody(), StandardCharsets.UTF_8));
             }
-            return ConsumeConcurrentlyStatus.CONSUME_SUCCESS;
+            return ConsumeOrderlyStatus.SUCCESS;
         });
         consumer.start();
         try {

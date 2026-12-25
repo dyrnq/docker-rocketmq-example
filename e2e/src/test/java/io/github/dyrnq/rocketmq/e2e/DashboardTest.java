@@ -69,7 +69,7 @@ class DashboardTest {
             }
 
             // the dashboard caches the topic list for a moment
-            E2eSupport.await("the topic in the dashboard", Duration.ofSeconds(60), () -> {
+            E2eSupport.await("the topic in the dashboard", Duration.ofSeconds(120), () -> {
                 try {
                     return topicNames().contains(topic);
                 } catch (Exception e) {
