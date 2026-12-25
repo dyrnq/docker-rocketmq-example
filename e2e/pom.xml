@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.github.dyrnq</groupId>
+  <artifactId>docker-rocketmq-example-e2e</artifactId>
+  <version>1.0.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+
+  <name>docker-rocketmq-example e2e</name>
+  <description>End to end tests for the docker-compose RocketMQ example</description>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>11</maven.compiler.release>
+
+    <!-- has to match the broker image used by compose/docker-compose.yml -->
+    <rocketmq.version>4.9.4</rocketmq.version>
+    <junit.version>5.10.2</junit.version>
+    <slf4j.version>1.7.36</slf4j.version>
+    <logback.version>1.2.10</logback.version>
+    <jackson.version>2.17.2</jackson.version>
+
+    <!-- the address of the first name server published by compose/docker-compose.e2e.yml -->
+    <rocketmq.namesrv.addr>localhost:9876</rocketmq.namesrv.addr>
+    <rocketmq.namesrv.addr2>localhost:9877</rocketmq.namesrv.addr2>
+    <rocketmq.namesrv.addr3>localhost:9878</rocketmq.namesrv.addr3>
+    <rocketmq.dashboard.url>http://localhost:28080</rocketmq.dashboard.url>
+    <rocketmq.cluster.name>DefaultCluster</rocketmq.cluster.name>
+    <rocketmq.broker.count>3</rocketmq.broker.count>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.rocketmq</groupId>
+      <artifactId>rocketmq-client</artifactId>
+      <version>${rocketmq.version}</version>
+    </dependency>
+    <!-- the admin API (DefaultMQAdminExt) used to inspect cluster and routes -->
+    <dependency>
+      <groupId>org.apache.rocketmq</groupId>
+      <artifactId>rocketmq-tools</artifactId>
+      <version>${rocketmq.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>${logback.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+        <configuration>
+          <systemPropertyVariables>
+            <rocketmq.namesrv.addr>${rocketmq.namesrv.addr}</rocketmq.namesrv.addr>
+            <rocketmq.namesrv.addr2>${rocketmq.namesrv.addr2}</rocketmq.namesrv.addr2>
+            <rocketmq.namesrv.addr3>${rocketmq.namesrv.addr3}</rocketmq.namesrv.addr3>
+            <rocketmq.dashboard.url>${rocketmq.dashboard.url}</rocketmq.dashboard.url>
+            <rocketmq.cluster.name>${rocketmq.cluster.name}</rocketmq.cluster.name>
+            <rocketmq.broker.count>${rocketmq.broker.count}</rocketmq.broker.count>
+          </systemPropertyVariables>
+          <!-- the cluster needs a moment to settle, keep the default timeout generous -->
+          <forkedProcessExitTimeoutInSeconds>30</forkedProcessExitTimeoutInSeconds>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

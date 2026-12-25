@@ -78,6 +78,73 @@ DefaultCluster    rocketmq-broker-1       0     172.16.4.144:10911     V4_8_0   
 DefaultCluster    rocketmq-broker-2       0     172.16.3.125:10911     V4_8_0                   0.00(0,0ms)         0.00(0,0ms)          0 448646.10 0.1470
 ```
 
+## e2e
+
+The example is verified end to end by the github workflow `.github/workflows/e2e.yml`,
+it starts the cluster of `compose/docker-compose.yml` and runs a java test suite
+against it.
+
+| test | what it checks |
+| --- | --- |
+| `ClusterRegistrationTest` | every name server knows every broker of the cluster |
+| `BrokerConfigTest` | the brokers run with the configuration of `compose/broker.sed` |
+| `TopicRouteTest` | a new topic is routed to all brokers with the configured queues |
+| `SyncSendConsumeTest` | a message that is sent synchronously arrives |
+| `AsyncSendConsumeTest` | a message that is sent asynchronously arrives |
+| `OneWaySendConsumeTest` | a message that is sent one way arrives |
+| `OrderedMessageTest` | the messages of a queue keep their order |
+| `DelayMessageTest` | a delayed message arrives after its delay |
+| `TransactionMessageTest` | a committed transaction arrives, a rolled back one does not |
+| `BroadcastConsumeTest` | a consumer in broadcast mode receives the message |
+| `ConsumerOffsetTest` | a consumer continues at the offset it has stored |
+| `DashboardTest` | the dashboard shows the brokers and the topics |
+
+The workflow runs on every push to `main`, on every pull request, on demand
+(`workflow_dispatch`) and every night (`schedule`). The logs of the cluster are
+uploaded as an artifact of the run, the kubernetes manifest of `k8s/` is
+validated with kubeconform in a second job.
+
+### the compose overlay
+
+`compose/docker-compose.e2e.yml` is only used by the tests, it publishes the
+name servers on the host, so that the test suite can reach them:
+
+```bash
+cd compose
+export COMPOSE_FILE=docker-compose.yml:docker-compose.e2e.yml
+./launch.sh -d
+```
+
+The brokers keep the address they detect inside the compose network, that
+address is routable from the host, so they do not have to be published.
+
+### run the tests locally
+
+```bash
+# start the cluster and wait until the brokers are registered
+./scripts/e2e-up.sh
+
+# run the tests
+mvn -f e2e/pom.xml verify
+
+# collect the logs of the cluster
+./scripts/e2e-logs.sh e2e-logs
+
+# stop the cluster
+./scripts/e2e-down.sh
+```
+
+The scripts and the tests can be tuned with the environment:
+
+| variable | default | meaning |
+| --- | --- | --- |
+| `E2E_NAMESRV1_PORT` | `9876` | the host port of the first name server |
+| `E2E_NAMESRV2_PORT` | `9877` | the host port of the second name server |
+| `E2E_NAMESRV3_PORT` | `9878` | the host port of the third name server |
+| `E2E_SUBNET` | `172.222.0.0/16` | the subnet of the compose network |
+| `E2E_BROKER_COUNT` | `3` | the number of brokers the cluster waits for |
+| `E2E_READY_TIMEOUT` | `300` | the seconds the cluster may take to start |
+
 ## ref
 
 * <https://github.com/dyrnq/docker-rocketmq>

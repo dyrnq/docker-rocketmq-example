@@ -1,0 +1,74 @@
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # every night, the cluster of the example is rebuilt from scratch
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e (docker compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: set up java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: e2e/pom.xml
+
+      - name: check the compose files
+        run: |
+          cd compose
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml config --quiet
+
+      - name: start the cluster
+        run: ./scripts/e2e-up.sh
+
+      - name: run the e2e tests
+        run: mvn -B -f e2e/pom.xml verify
+
+      - name: collect the logs
+        if: always()
+        run: ./scripts/e2e-logs.sh "${RUNNER_TEMP}/e2e-logs"
+
+      - name: upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: ${{ runner.temp }}/e2e-logs
+          retention-days: 7
+
+      - name: stop the cluster
+        if: always()
+        run: ./scripts/e2e-down.sh
+
+  manifest:
+    name: kubernetes manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: validate the manifest
+        run: |
+          docker run --rm -v "$PWD/k8s:/manifests:ro" \
+            ghcr.io/yannh/kubeconform:v0.6.7 -summary /manifests/rocketmq-example.yml

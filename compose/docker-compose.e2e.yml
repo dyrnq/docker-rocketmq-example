@@ -1,0 +1,35 @@
+# e2e overlay for docker-compose.yml
+#
+# The base file (docker-compose.yml) keeps every port internal to the compose
+# network, which is what a real deployment looks like. The e2e client runs on
+# the host though, so it needs the name servers to be reachable there.
+#
+# Usage:
+#   cd compose
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.e2e.yml ./launch.sh -d
+#
+# Only the three name servers are published. The brokers keep advertising the
+# address they detect inside the compose network, which is routable from the
+# host, so no broker port has to be published.
+#
+# E2E_SUBNET moves the compose network out of the way of other docker
+# networks on the same host (docker refuses overlapping pools).
+# E2E_NAMESRV*_PORT moves the published name server ports, for the same
+# reason.
+
+services:
+  mqnamesrv1:
+    ports:
+      - "${E2E_NAMESRV1_PORT:-9876}:9876"
+  mqnamesrv2:
+    ports:
+      - "${E2E_NAMESRV2_PORT:-9877}:9876"
+  mqnamesrv3:
+    ports:
+      - "${E2E_NAMESRV3_PORT:-9878}:9876"
+
+networks:
+  rocketmq:
+    ipam:
+      config:
+        - subnet: ${E2E_SUBNET:-172.222.0.0/16}

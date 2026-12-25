@@ -33,8 +33,10 @@ while [ $# -gt 0 ]; do
     shift $(( $# > 0 ? 1 : 0 ))
 done
 
-docker_compose_cmd="docker-compose";
-if command -v docker-compose 2>/dev/null 1>/dev/null; then
+docker_compose_cmd="${DOCKER_COMPOSE_CMD:-docker-compose}";
+if [ -n "${DOCKER_COMPOSE_CMD:-}" ]; then
+    :
+elif command -v docker-compose 2>/dev/null 1>/dev/null; then
     :
 elif docker compose version; then
     docker_compose_cmd="docker compose"
