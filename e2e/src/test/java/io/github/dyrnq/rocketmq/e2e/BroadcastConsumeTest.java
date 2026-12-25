@@ -15,7 +15,6 @@ import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.message.Message;
 import org.apache.rocketmq.common.message.MessageExt;
-import org.apache.rocketmq.common.protocol.heartbeat.MessageModel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +34,7 @@ class BroadcastConsumeTest {
 
         List<String> received = Collections.synchronizedList(new ArrayList<>());
         DefaultMQPushConsumer consumer = E2eSupport.newConsumer(group);
-        consumer.setMessageModel(MessageModel.BROADCASTING);
+        ClientCompat.broadcast(consumer);
         consumer.subscribe(topic, "*");
         consumer.registerMessageListener((MessageListenerConcurrently) (messages, context) -> {
             for (MessageExt message : messages) {

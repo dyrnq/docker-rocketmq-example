@@ -187,8 +187,9 @@ spec:
             - name: JAVA_OPT_EXT
               value: "-Duser.home=/home/rocketmq -Xms512m -Xmx512m -Xmn128m -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=128m"
             # the releases before 5.3.2 pass -XX:-UseBiasedLocking to the broker,
-            # the jvm refuses to start on jdk 18 and later without this option
-            - name: JAVA_TOOL_OPTIONS
+            # the jvm refuses to start on jdk 18 and later without this option.
+            # JAVA_OPT is put in front of the options of the release script
+            - name: JAVA_OPT
               value: "-XX:+IgnoreUnrecognizedVMOptions"
           command:
           - /bin/bash

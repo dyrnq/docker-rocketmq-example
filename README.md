@@ -129,8 +129,15 @@ the current release and not the one of the example.
 
 The releases before 5.3.2 pass `-XX:-UseBiasedLocking` to the broker, a flag
 the jvm does not know anymore on jdk 18 and later, so the example sets
-`-XX:+IgnoreUnrecognizedVMOptions` in `JAVA_TOOL_OPTIONS` of the broker. It
-is harmless on jdk 8.
+`-XX:+IgnoreUnrecognizedVMOptions` in `JAVA_OPT` of the broker. The release
+script puts the options of `JAVA_OPT` in front of its own, so the unknown
+flag is ignored. It is harmless on jdk 8.
+
+The api of the client changed between the 4.x and the 5.x releases: a few
+classes moved from `rocketmq-common` to `rocketmq-remoting` and the admin
+client got another signature of `createTopic`. The suite runs against the
+client of the release of the broker it talks to, the calls that changed are
+made with reflection in `e2e/src/test/java/io/github/dyrnq/rocketmq/e2e/ClientCompat.java`.
 
 The image is picked with the `ROCKETMQ_IMAGE` variable, the client of the
 test suite with `-Drocketmq.version`:

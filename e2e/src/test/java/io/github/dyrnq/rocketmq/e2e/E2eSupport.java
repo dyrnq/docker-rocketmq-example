@@ -9,8 +9,6 @@ import java.util.function.BooleanSupplier;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.consumer.ConsumeFromWhere;
-import org.apache.rocketmq.common.protocol.route.BrokerData;
-import org.apache.rocketmq.common.subscription.SubscriptionGroupConfig;
 import org.apache.rocketmq.tools.admin.DefaultMQAdminExt;
 
 /**
@@ -139,7 +137,7 @@ public final class E2eSupport {
         DefaultMQAdminExt admin = newAdmin();
         try {
             // the default topic holds the route of every broker of the cluster
-            admin.createTopic(DEFAULT_TOPIC, topic, queueNums);
+            ClientCompat.createTopic(admin, DEFAULT_TOPIC, topic, queueNums);
         } finally {
             admin.shutdown();
         }
@@ -149,10 +147,8 @@ public final class E2eSupport {
     public static void ensureSubscriptionGroup(String group) throws Exception {
         DefaultMQAdminExt admin = newAdmin();
         try {
-            SubscriptionGroupConfig config = new SubscriptionGroupConfig();
-            config.setGroupName(group);
             for (String brokerAddr : brokerAddresses(admin)) {
-                admin.createAndUpdateSubscriptionGroupConfig(brokerAddr, config);
+                ClientCompat.createSubscriptionGroup(admin, brokerAddr, group);
             }
         } finally {
             admin.shutdown();
@@ -162,7 +158,8 @@ public final class E2eSupport {
     /** The addresses of all brokers of the cluster. */
     public static List<String> brokerAddresses(DefaultMQAdminExt admin) throws Exception {
         List<String> addresses = new ArrayList<>();
-        for (BrokerData broker : admin.examineBrokerClusterInfo().getBrokerAddrTable().values()) {
+        // the class of the broker moved from rocketmq-common to rocketmq-remoting
+        for (var broker : admin.examineBrokerClusterInfo().getBrokerAddrTable().values()) {
             String address = broker.getBrokerAddrs().get(MASTER_ID);
             if (address != null) {
                 addresses.add(address);

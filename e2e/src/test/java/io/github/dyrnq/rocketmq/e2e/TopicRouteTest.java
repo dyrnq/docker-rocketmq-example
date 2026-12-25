@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.apache.rocketmq.common.constant.PermName;
-import org.apache.rocketmq.common.protocol.route.QueueData;
-import org.apache.rocketmq.common.protocol.route.TopicRouteData;
 import org.apache.rocketmq.tools.admin.DefaultMQAdminExt;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +24,8 @@ class TopicRouteTest {
 
         DefaultMQAdminExt admin = E2eSupport.newAdmin();
         try {
-            TopicRouteData route = admin.examineTopicRouteInfo(topic);
+            // the classes of the route moved from rocketmq-common to rocketmq-remoting
+            var route = admin.examineTopicRouteInfo(topic);
 
             assertEquals(BROKER_COUNT, route.getBrokerDatas().size(),
                     "the topic should live on every broker, got " + route.getBrokerDatas().size() + " brokers");
@@ -34,7 +33,7 @@ class TopicRouteTest {
                     "every broker should own a queue, got " + route.getQueueDatas().size());
 
             int queues = 0;
-            for (QueueData queueData : route.getQueueDatas()) {
+            for (var queueData : route.getQueueDatas()) {
                 assertEquals(QUEUE_NUMS, queueData.getReadQueueNums(), "read queues of " + queueData.getBrokerName());
                 assertEquals(QUEUE_NUMS, queueData.getWriteQueueNums(), "write queues of " + queueData.getBrokerName());
                 assertTrue((queueData.getPerm() & PermName.PERM_READ) == PermName.PERM_READ,

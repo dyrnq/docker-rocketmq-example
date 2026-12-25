@@ -5,11 +5,8 @@ import static io.github.dyrnq.rocketmq.e2e.E2eSupport.CLUSTER_NAME;
 import static io.github.dyrnq.rocketmq.e2e.E2eSupport.QUEUE_NUMS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Map;
 import java.util.Properties;
 
-import org.apache.rocketmq.common.protocol.route.BrokerData;
-import org.apache.rocketmq.common.protocol.body.ClusterInfo;
 import org.apache.rocketmq.tools.admin.DefaultMQAdminExt;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,11 +23,12 @@ class BrokerConfigTest {
     void brokersUseTheConfigurationFromBrokerSed() {
         DefaultMQAdminExt admin = E2eSupport.newAdmin();
         try {
-            ClusterInfo clusterInfo = admin.examineBrokerClusterInfo();
-            Map<String, BrokerData> brokers = clusterInfo.getBrokerAddrTable();
+            // the classes of the cluster moved from rocketmq-common to rocketmq-remoting
+            var clusterInfo = admin.examineBrokerClusterInfo();
+            var brokers = clusterInfo.getBrokerAddrTable();
             assertEquals(BROKER_COUNT, brokers.size(), "unexpected number of brokers: " + brokers.keySet());
 
-            for (Map.Entry<String, BrokerData> entry : brokers.entrySet()) {
+            for (var entry : brokers.entrySet()) {
                 String brokerName = entry.getKey();
                 String brokerAddr = entry.getValue().getBrokerAddrs().values().iterator().next();
                 Properties config = admin.getBrokerConfig(brokerAddr);

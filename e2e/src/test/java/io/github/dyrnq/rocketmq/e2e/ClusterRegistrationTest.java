@@ -10,10 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.Map;
 
-import org.apache.rocketmq.common.protocol.route.BrokerData;
-import org.apache.rocketmq.common.protocol.body.ClusterInfo;
 import org.apache.rocketmq.tools.admin.DefaultMQAdminExt;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,12 +30,13 @@ class ClusterRegistrationTest {
         for (String namesrvAddr : NAMESRV_ADDRESSES) {
             DefaultMQAdminExt admin = E2eSupport.newAdmin(namesrvAddr);
             try {
-                ClusterInfo clusterInfo = admin.examineBrokerClusterInfo();
-                Map<String, BrokerData> brokers = clusterInfo.getBrokerAddrTable();
+                // the classes of the cluster moved from rocketmq-common to rocketmq-remoting
+                var clusterInfo = admin.examineBrokerClusterInfo();
+                var brokers = clusterInfo.getBrokerAddrTable();
 
                 assertEquals(BROKER_COUNT, brokers.size(),
                         "name server " + namesrvAddr + " should know " + BROKER_COUNT + " brokers");
-                for (BrokerData broker : brokers.values()) {
+                for (var broker : brokers.values()) {
                     assertEquals(CLUSTER_NAME, broker.getCluster(),
                             "broker " + broker.getBrokerName() + " should belong to " + CLUSTER_NAME);
                     assertFalse(broker.getBrokerAddrs().isEmpty(),
@@ -60,11 +58,11 @@ class ClusterRegistrationTest {
     void brokersAreMastersOfTheConfiguredCluster() {
         DefaultMQAdminExt admin = E2eSupport.newAdmin();
         try {
-            ClusterInfo clusterInfo = admin.examineBrokerClusterInfo();
-            Map<String, BrokerData> brokers = clusterInfo.getBrokerAddrTable();
+            var clusterInfo = admin.examineBrokerClusterInfo();
+            var brokers = clusterInfo.getBrokerAddrTable();
 
             for (String expected : E2eSupport.BROKER_NAMES) {
-                BrokerData broker = brokers.get(expected);
+                var broker = brokers.get(expected);
                 assertTrue(broker != null, "broker " + expected + " should be registered, got " + brokers.keySet());
                 // brokerId=0 means master, the example does not run any slave
                 assertTrue(broker.getBrokerAddrs().containsKey(0L),
