@@ -196,6 +196,12 @@ The scripts and the tests can be tuned with the environment:
 | `E2E_SUBNET` | `172.222.0.0/16` | the subnet of the compose network |
 | `E2E_BROKER_COUNT` | `3` | the number of brokers the cluster waits for |
 | `E2E_READY_TIMEOUT` | `300` | the seconds the cluster may take to start |
+| `E2E_PULL_RETRIES` | `3` | the attempts the script makes to pull the images |
+| `E2E_PULL_RETRY_DELAY` | `15` | the seconds between two attempts |
+
+The images are pulled before the cluster starts, a pull that fails is
+retried: the registry is not always available, a `502` of the registry
+should not fail the whole run.
 
 The ports and the subnet have to be moved when the host already uses them,
 docker refuses overlapping pools and a published port can only be used once:

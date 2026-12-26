@@ -122,9 +122,19 @@ jobs:
           grep -n "image:" k8s/rocketmq-example.yml
           k3s kubectl create namespace "$NAMESPACE"
           k3s kubectl -n "$NAMESPACE" apply -f k8s/rocketmq-example.yml
-          k3s kubectl -n "$NAMESPACE" rollout status statefulset/rocketmq-namesrv --timeout=300s
-          k3s kubectl -n "$NAMESPACE" rollout status statefulset/rocketmq-broker --timeout=300s
-          k3s kubectl -n "$NAMESPACE" get pods -o wide
+          # the registry is not always available, a failed image pull leaves the
+          # pods in ImagePullBackOff, they are recreated to pull the image again
+          for attempt in 1 2 3; do
+            if k3s kubectl -n "$NAMESPACE" rollout status statefulset/rocketmq-namesrv --timeout=180s \
+                && k3s kubectl -n "$NAMESPACE" rollout status statefulset/rocketmq-broker --timeout=180s; then
+              k3s kubectl -n "$NAMESPACE" get pods -o wide
+              exit 0
+            fi
+            echo "attempt ${attempt} of 3 failed, the pods are recreated ..."
+            k3s kubectl -n "$NAMESPACE" delete pod --all --ignore-not-found || true
+            sleep 15
+          done
+          exit 1
 
       - name: wait for the brokers
         run: |
